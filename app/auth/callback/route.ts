@@ -1,16 +1,47 @@
-import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs';
-import { cookies } from 'next/headers';
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
+import { supabase } from '@/lib/supabase';
 
-export async function GET(request: Request) {
-  const requestUrl = new URL(request.url);
-  const code = requestUrl.searchParams.get('code');
+export async function POST(req: NextRequest) {
+  try {
+    const callbackData = await req.json();
+    const result = callbackData.Body.stkCallback;
+    const checkoutRequestID = result.CheckoutRequestID;
+    const resultCode = result.ResultCode;
+    const resultDesc = result.ResultDesc;
 
-  if (code) {
-    const supabase = createRouteHandlerClient({ cookies });
-    await supabase.auth.exchangeCodeForSession(code);
+    const { data: transaction, error: fetchError } = await supabase
+      .from('pending_transactions')
+      .select('*')
+      .eq('checkout_request_id', checkoutRequestID)
+      .single();
+
+    if (fetchError || !transaction) {
+      return NextResponse.json({ error: 'Transaction not found' }, { status: 404 });
+    }
+
+    if (resultCode === 0) {
+      await supabase
+        .from('pending_transactions')
+        .update({ status: 'completed', result_code: resultCode, result_desc: resultDesc })
+        .eq('checkout_request_id', checkoutRequestID);
+
+      await supabase.from('purchases').insert([{
+        user_id: transaction.user_id,
+        job_id: transaction.job_id,
+        amount: transaction.amount,
+        phone_number: transaction.phone_number,
+        transaction_id: checkoutRequestID
+      }]);
+    } else {
+      await supabase
+        .from('pending_transactions')
+        .update({ status: 'failed', result_code: resultCode, result_desc: resultDesc })
+        .eq('checkout_request_id', checkoutRequestID);
+    }
+
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    console.error('Callback error:', error);
+    return NextResponse.json({ error: 'Callback processing failed' }, { status: 500 });
   }
-
-  // URL to redirect to after auth
-  return NextResponse.redirect(`${requestUrl.origin}/`);
 }

@@ -50,6 +50,7 @@ export default function UnlockModal({ isOpen, onClose, jobTitle, price, jobId }:
     }
   }, [isOpen, onClose, router]);
 
+  // REPLACED: Secure polling useEffect
   useEffect(() => {
     if (!checkoutRequestId) return;
     
@@ -63,10 +64,16 @@ export default function UnlockModal({ isOpen, onClose, jobTitle, price, jobId }:
           
         if (pending?.status === 'completed') {
           clearInterval(pollInterval);
-          const { data, error } = await supabase.from('jobs').select('actual_link').eq('id', jobId).single();
-          if (!error && data) {
-            setUnlockedLink(data.actual_link);
+          
+          // SECURITY FIX: Fetch the link securely from our new API route
+          const res = await fetch(`/api/jobs/${jobId}/link`);
+          const data = await res.json();
+          
+          if (res.ok && data.link) {
+            setUnlockedLink(data.link);
             setMessage('✅ Payment confirmed! Job unlocked.');
+          } else {
+            setMessage('❌ Payment successful, but could not fetch link.');
           }
           setIsLoading(false);
         } else if (pending?.status === 'failed') {
