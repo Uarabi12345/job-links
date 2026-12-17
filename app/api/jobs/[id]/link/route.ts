@@ -11,7 +11,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    // SECURITY FIX: Verify this specific user actually paid for this specific job
+    // Verify this specific user actually paid for this specific job
     const { data: validPurchase } = await supabase
       .from('purchases')
       .select('job_id')
