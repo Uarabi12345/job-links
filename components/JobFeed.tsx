@@ -12,10 +12,10 @@ export default function JobFeed() {
       try {
         const { data, error } = await supabase
           .from('jobs')
-          .select('*')
+          .select('id, title, description, expected_earnings, price, status, created_at')
           .eq('status', 'available')
           .order('created_at', { ascending: false });
-        
+
         if (!error && data) setJobs(data);
       } catch (err) {
         console.error('Fetch error:', err);
