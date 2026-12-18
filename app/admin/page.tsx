@@ -230,7 +230,7 @@ export default function AdminDashboard() {
         <Link href="/" className="px-4 py-2 text-sm bg-slate-800 hover:bg-slate-700 rounded-lg border border-slate-700">Back to Site</Link>
       </div>
 
-      <div className="max-w-5xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+      <div className="max-w-5xl mx-auto grid grid-cols-2 md:grid-cols-5 gap-4 mb-8">
         <button onClick={() => handleCardClick('revenue')} className={`text-left p-4 rounded-xl border transition ${activeView === 'revenue' ? 'bg-emerald-500/10 border-emerald-500/50' : 'bg-slate-900/50 border-slate-800'}`}>
           <p className="text-xl font-bold text-emerald-400">KES {stats.totalRevenue.toLocaleString()}</p>
           <p className="text-xs text-slate-400">Total Revenue</p>
@@ -246,6 +246,10 @@ export default function AdminDashboard() {
         <Link href="/admin/activity" className="text-left p-4 rounded-xl border bg-slate-900/50 border-slate-800 hover:bg-slate-900">
           <p className="text-xl font-bold text-blue-400">View All</p>
           <p className="text-xs text-slate-400">Recent Activity</p>
+        </Link>
+        <Link href="/admin/testimonials" className="text-left p-4 rounded-xl border bg-slate-900/50 border-slate-800 hover:bg-slate-900">
+          <p className="text-xl font-bold text-pink-400">Manage</p>
+          <p className="text-xs text-slate-400">Testimonials</p>
         </Link>
       </div>
 
