@@ -10,12 +10,14 @@ export default function Signup() {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(false);
   const router = useRouter();
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    setMessage('');
 
     if (password !== confirmPassword) {
       setError('Passwords do not match!');
@@ -29,19 +31,36 @@ export default function Signup() {
 
     setLoading(true);
 
-    const { error } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
       email,
       password,
+      options: { emailRedirectTo: window.location.origin },
     });
 
     setLoading(false);
 
     if (error) {
-      setError(error.message);
-    } else {
-      // Success! Send them to the homepage
-      router.push('/');
+      if (error.message.toLowerCase().includes('already registered')) {
+        setError('This email is already registered. Please log in instead.');
+      } else {
+        setError(error.message);
+      }
+      return;
     }
+
+    // Supabase returns a fake user with no identities when the email already exists
+    if (data.user && data.user.identities && data.user.identities.length === 0) {
+      setError('This email is already registered. Please log in instead.');
+      return;
+    }
+
+    // No session means Supabase is waiting for the user to confirm their email
+    if (!data.session) {
+      setMessage('Account created! Check your email and click the confirmation link, then log in.');
+      return;
+    }
+
+    router.push('/');
   };
 
   return (
@@ -95,6 +114,12 @@ export default function Signup() {
             {error && (
               <div className="p-4 bg-red-500/10 border border-red-500/20 rounded-xl text-red-400 text-sm">
                 {error}
+              </div>
+            )}
+
+            {message && (
+              <div className="p-4 bg-emerald-500/10 border border-emerald-500/20 rounded-xl text-emerald-400 text-sm">
+                {message}
               </div>
             )}
 

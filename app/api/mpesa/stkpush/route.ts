@@ -1,16 +1,26 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { supabase } from '@/lib/supabase';
+import { createClient } from '@/lib/supabase-server';
+import { getSupabaseAdmin } from '@/lib/supabase-admin';
 
 export async function POST(req: NextRequest) {
   try {
-    const { phoneNumber, jobId, userId } = await req.json(); // 'amount' removed to prevent browser manipulation
+    const { phoneNumber, jobId } = await req.json();
 
-    if (!phoneNumber || !jobId || !userId) {
+    if (!phoneNumber || !jobId) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
     }
 
-    // SECURITY FIX: Fetch the REAL price from the database
-    const { data: job, error: jobError } = await supabase
+    // Who is paying comes from the login session, never from the browser body
+    const authClient = await createClient();
+    const { data: { user } } = await authClient.auth.getUser();
+    if (!user) {
+      return NextResponse.json({ error: 'Please log in first' }, { status: 401 });
+    }
+
+    const admin = getSupabaseAdmin();
+
+    // Real price comes from the database
+    const { data: job, error: jobError } = await admin
       .from('jobs')
       .select('price')
       .eq('id', jobId)
@@ -20,19 +30,26 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Job not found' }, { status: 404 });
     }
 
-    const amount = job.price; // Use the server-side price
+    const amount = Math.round(Number(job.price));
+    if (!amount || amount < 1) {
+      return NextResponse.json({ error: 'Invalid job price' }, { status: 400 });
+    }
 
-    let formattedPhone = phoneNumber.replace(/\s/g, '');
-    if (formattedPhone.startsWith('0')) formattedPhone = '254' + formattedPhone.substring(1);
-    else if (formattedPhone.startsWith('+')) formattedPhone = formattedPhone.substring(1);
+    // Phone to 2547XXXXXXXX
+    let phone = String(phoneNumber).replace(/[\s+-]/g, '');
+    if (phone.startsWith('0')) phone = '254' + phone.substring(1);
+    if (!/^254[17]\d{8}$/.test(phone)) {
+      return NextResponse.json({ error: 'Enter a valid Safaricom number like 0712345678' }, { status: 400 });
+    }
 
     const consumerKey = process.env.MPESA_CONSUMER_KEY;
     const consumerSecret = process.env.MPESA_CONSUMER_SECRET;
     const shortcode = process.env.MPESA_SHORTCODE;
+    const tillNumber = process.env.MPESA_TILL_NUMBER || shortcode;
     const passkey = process.env.MPESA_PASSKEY;
     const callbackUrl = process.env.MPESA_CALLBACK_URL;
 
-    if (!consumerKey || !consumerSecret || !shortcode || !passkey) {
+    if (!consumerKey || !consumerSecret || !shortcode || !passkey || !callbackUrl) {
       return NextResponse.json({ error: 'M-Pesa credentials not configured' }, { status: 500 });
     }
 
@@ -42,11 +59,12 @@ export async function POST(req: NextRequest) {
     });
 
     if (!tokenResponse.ok) {
-      return NextResponse.json({ error: `Token failed: ${tokenResponse.status}` }, { status: 500 });
+      console.error('M-Pesa token failed:', tokenResponse.status);
+      return NextResponse.json({ error: 'Could not reach M-Pesa. Try again.' }, { status: 502 });
     }
 
     const tokenData = await tokenResponse.json();
-    const timestamp = new Date().toISOString().replace(/[^0-9]/g, '').slice(0, -3);
+    const timestamp = new Date().toISOString().replace(/[^0-9]/g, '').slice(0, 14);
     const password = Buffer.from(`${shortcode}${passkey}${timestamp}`).toString('base64');
 
     const stkResponse = await fetch('https://api.safaricom.co.ke/mpesa/stkpush/v1/processrequest', {
@@ -57,31 +75,37 @@ export async function POST(req: NextRequest) {
         Password: password,
         Timestamp: timestamp,
         TransactionType: 'CustomerBuyGoodsOnline',
-        Amount: Number(amount),
-        PartyA: formattedPhone,
-        PartyB: shortcode,
-        PhoneNumber: formattedPhone,
+        Amount: amount,
+        PartyA: phone,
+        PartyB: tillNumber,
+        PhoneNumber: phone,
         CallBackURL: callbackUrl,
-        AccountReference: `JobLink-${jobId}`,
-        TransactionDesc: `Unlock job link`,
+        AccountReference: 'JobLinks',
+        TransactionDesc: 'Unlock job',
       }),
     });
 
     const stkData = await stkResponse.json();
 
     if (stkData.ResponseCode !== '0') {
-      return NextResponse.json({ error: stkData.ResponseDescription || 'STK Push rejected' }, { status: 400 });
+      console.error('STK rejected:', JSON.stringify(stkData));
+      return NextResponse.json({ error: stkData.errorMessage || stkData.ResponseDescription || 'STK Push rejected' }, { status: 400 });
     }
 
-    await supabase.from('pending_transactions').insert([{
-      user_id: userId,
+    const { error: insertError } = await admin.from('pending_transactions').insert([{
+      user_id: user.id,
       job_id: jobId,
-      phone_number: formattedPhone,
-      amount: Number(amount),
+      phone_number: phone,
+      amount,
       merchant_request_id: stkData.MerchantRequestID,
       checkout_request_id: stkData.CheckoutRequestID,
-      status: 'pending'
+      status: 'pending',
     }]);
+
+    if (insertError) {
+      console.error('Pending insert failed:', insertError);
+      return NextResponse.json({ error: 'Could not record payment. Do not pay, contact support.' }, { status: 500 });
+    }
 
     return NextResponse.json({ success: true, checkoutRequestID: stkData.CheckoutRequestID });
   } catch (error) {

@@ -25,7 +25,7 @@ export default function Login() {
     setLoading(false);
 
     if (error) {
-      setError('Invalid email or password. Please try again.');
+      setError(error.message);
     } else {
       // Success! Send them to the homepage
       router.push('/');

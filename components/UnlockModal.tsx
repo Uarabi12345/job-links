@@ -56,11 +56,7 @@ export default function UnlockModal({ isOpen, onClose, jobTitle, price, jobId }:
     
     const pollInterval = setInterval(async () => {
       try {
-        const { data: pending } = await supabase
-          .from('pending_transactions')
-          .select('status')
-          .eq('checkout_request_id', checkoutRequestId)
-          .single();
+        const statusRes = await fetch(`/api/mpesa/status?id=${checkoutRequestId}`); const pending = await statusRes.json();
           
         if (pending?.status === 'completed') {
           clearInterval(pollInterval);
