@@ -1,0 +1,48 @@
+
+> job-links@0.1.0 build
+> next build
+
+▲ Next.js 16.5.2 (Turbopack)
+- Environments: .env.local
+✓ Running next.config.ts took 145ms
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 23.8s
+  Running TypeScript ...
+  Finished TypeScript in 20.9s ...
+  Collecting page data using 1 worker ...
+  Generating static pages using 1 worker (0/21) ...
+  Generating static pages using 1 worker (5/21) 
+  Generating static pages using 1 worker (10/21) 
+  Generating static pages using 1 worker (15/21) 
+✓ Generating static pages using 1 worker (21/21) in 3.7s
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+├ ○ /admin
+├ ○ /admin/activity
+├ ○ /admin/add-job
+├ ○ /admin/testimonials
+├ ƒ /api/admin/jobs
+├ ƒ /api/admin/jobs/[id]
+├ ƒ /api/admin/stats
+├ ƒ /api/admin/testimonials
+├ ƒ /api/admin/testimonials/[id]
+├ ƒ /api/jobs/[id]/link
+├ ƒ /api/mpesa/callback
+├ ƒ /api/mpesa/status
+├ ƒ /api/mpesa/stkpush
+├ ƒ /api/referral
+├ ƒ /api/referral/claim
+├ ƒ /auth/callback
+├ ○ /forgot-password
+├ ○ /login
+├ ○ /reset-password
+└ ○ /signup
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+

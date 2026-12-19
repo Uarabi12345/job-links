@@ -73,8 +73,8 @@ export default function OnlineBadge() {
         <span className="text-xs font-semibold text-white">
           {total.toLocaleString()} online
         </span>
-        {/* Shows "demo" label if the extra numbers are turned on */}
-        {DEMO_ON && <span className="text-[10px] text-slate-500">demo</span>}
+        {/* Shows "live" label if the extra numbers are turned on */}
+        {DEMO_ON && <span className="text-[10px] text-slate-500">live</span>}
       </div>
     </div>
   );
