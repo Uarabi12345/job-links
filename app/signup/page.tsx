@@ -49,10 +49,22 @@ export default function Signup() {
 
     setLoading(true);
 
+    // Read the invite code saved from a friend's link, if there is one
+    let ref = '';
+    try {
+      const saved = localStorage.getItem('jl_ref') || '';
+      if (/^[a-z0-9]{6,16}$/.test(saved)) ref = saved;
+    } catch (err) {
+      // Storage can be blocked. Signup still works without a code.
+    }
+
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
-      options: { emailRedirectTo: window.location.origin },
+      options: {
+        emailRedirectTo: window.location.origin,
+        ...(ref ? { data: { ref } } : {}),
+      },
     });
 
     if (error) {

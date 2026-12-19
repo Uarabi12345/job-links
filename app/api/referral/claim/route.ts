@@ -5,13 +5,13 @@ import { getSupabaseAdmin } from '@/lib/supabase-admin';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const MESSAGES: Record<string, string> = {
-  not_enough: 'You need 5 friends who joined with your link and made their first unlock.',
+  not_enough: 'You need 20 friends who joined with your link and made their first unlock.',
   too_soon: 'You already claimed a free unlock in the last 30 days.',
   already_unlocked: 'You have already unlocked this job.',
   job_unavailable: 'This job is no longer available.',
 };
 
-// Claims one free job unlock for a user who has 5 counted friends
+// Claims one free job unlock for a user who has 20 counted friends
 export async function POST(req: NextRequest) {
   try {
     const supabase = await createClient();

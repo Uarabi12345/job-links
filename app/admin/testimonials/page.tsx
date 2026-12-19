@@ -124,6 +124,7 @@ export default function AdminTestimonials() {
     const res = await fetch('/api/admin/testimonials/' + id, { method: 'DELETE' });
     if (res.ok) {
       setItems(items.filter((i) => i.id !== id));
+      if (editing && editing.id === id) resetForm();
     } else {
       alert('Could not delete the testimonial.');
     }
@@ -152,79 +153,102 @@ export default function AdminTestimonials() {
     );
   }
 
+  const showingCount = items.filter((i) => i.active).length;
+
   return (
-    <main className="min-h-screen bg-slate-950 text-white p-4 md:p-8">
-      <div className="max-w-3xl mx-auto mb-8 flex justify-between items-center">
+    <main className="min-h-screen bg-slate-950 text-white p-4 md:p-6">
+      <div className="max-w-4xl mx-auto mb-5 flex justify-between items-center">
         <div>
-          <h1 className="text-2xl md:text-3xl font-bold bg-gradient-to-r from-blue-400 to-emerald-400 bg-clip-text text-transparent">Testimonials</h1>
-          <p className="text-slate-400 text-sm mt-1">Add real comments from real customers only.</p>
+          <h1 className="text-xl md:text-2xl font-bold bg-gradient-to-r from-blue-400 to-emerald-400 bg-clip-text text-transparent">Testimonials</h1>
+          <p className="text-slate-500 text-xs mt-0.5">Real comments from real customers only.</p>
         </div>
-        <Link href="/admin" className="px-4 py-2 text-sm bg-slate-800 hover:bg-slate-700 rounded-lg border border-slate-700">Back to Admin</Link>
+        <Link href="/admin" className="px-3 py-1.5 text-xs bg-slate-800 hover:bg-slate-700 rounded-lg border border-slate-700">Back to Admin</Link>
       </div>
 
-      <form onSubmit={handleSubmit} className="max-w-3xl mx-auto bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4 mb-8">
-        <h2 className="text-xl font-bold text-white">{editing ? 'Edit Testimonial' : 'Add Testimonial'}</h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="First name" className="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-white focus:border-blue-500 outline-none" required />
-          <input value={town} onChange={(e) => setTown(e.target.value)} placeholder="Town" className="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-white focus:border-blue-500 outline-none" required />
+      <form onSubmit={handleSubmit} className="max-w-4xl mx-auto bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3 mb-6">
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-bold text-white">{editing ? 'Edit Testimonial' : 'Add Testimonial'}</h2>
+          {editing && <span className="text-[11px] text-blue-400">Editing {editing.name}</span>}
         </div>
-        <textarea value={comment} onChange={(e) => setComment(e.target.value)} placeholder="What they said" rows={3} className="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-white focus:border-blue-500 outline-none resize-none" required />
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="First name" className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:border-blue-500 outline-none" required />
+          <input value={town} onChange={(e) => setTown(e.target.value)} placeholder="Town" className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:border-blue-500 outline-none" required />
+        </div>
+        <textarea value={comment} onChange={(e) => setComment(e.target.value)} placeholder="What they said" rows={2} className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:border-blue-500 outline-none resize-none" required />
 
         {!editing && (
           <div>
-            <label className="block text-sm text-slate-300 mb-2">Photo (optional, JPG, PNG or WebP, up to 2 MB)</label>
+            <label className="block text-xs text-slate-400 mb-1.5">Photo (optional, JPG, PNG or WebP, up to 2 MB). No photo shows a coloured circle with their first letter.</label>
             <input
               key={fileKey}
               type="file"
               accept="image/jpeg,image/png,image/webp"
               onChange={(e) => setPhoto(e.target.files?.[0] || null)}
-              className="w-full text-sm text-slate-400 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-slate-800 file:text-white hover:file:bg-slate-700"
+              className="w-full text-xs text-slate-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-slate-800 file:text-white file:text-xs hover:file:bg-slate-700"
             />
-            <p className="text-xs text-slate-500 mt-2">No photo? The card shows a coloured circle with their first letter.</p>
           </div>
         )}
 
         {message && (
-          <div className={`p-4 rounded-xl text-sm font-medium ${message.startsWith('Error') ? 'bg-red-500/10 text-red-400' : 'bg-emerald-500/10 text-emerald-400'}`}>{message}</div>
+          <div className={`px-3 py-2 rounded-lg text-xs font-medium ${message.startsWith('Error') ? 'bg-red-500/10 text-red-400' : 'bg-emerald-500/10 text-emerald-400'}`}>{message}</div>
         )}
 
-        <div className="flex gap-3">
-          <button type="submit" disabled={submitting} className="flex-1 py-4 bg-gradient-to-r from-blue-600 to-emerald-600 hover:from-blue-500 hover:to-emerald-500 text-white font-bold rounded-xl transition disabled:opacity-50">
+        <div className="flex gap-2">
+          <button type="submit" disabled={submitting} className="flex-1 py-2.5 bg-gradient-to-r from-blue-600 to-emerald-600 hover:from-blue-500 hover:to-emerald-500 text-white text-sm font-bold rounded-lg transition disabled:opacity-50">
             {submitting ? 'Saving...' : editing ? 'Save Changes' : 'Add Testimonial'}
           </button>
           {editing && (
-            <button type="button" onClick={() => { resetForm(); setMessage(''); }} className="px-6 py-4 bg-slate-800 hover:bg-slate-700 text-white font-bold rounded-xl border border-slate-700 transition">
+            <button type="button" onClick={() => { resetForm(); setMessage(''); }} className="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-white text-sm font-bold rounded-lg border border-slate-700 transition">
               Cancel
             </button>
           )}
         </div>
       </form>
 
-      <div className="max-w-3xl mx-auto">
-        <h2 className="text-lg font-bold text-white mb-4">All Testimonials ({items.length})</h2>
-        <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
-          {items.length > 0 ? items.map((t) => (
-            <div key={t.id} className="flex items-start gap-4 p-4 border-b border-slate-800 last:border-0">
-              {t.photo_url ? (
-                <img src={t.photo_url} alt={t.name} className="w-12 h-12 rounded-full object-cover flex-shrink-0" />
-              ) : (
-                <div className="w-12 h-12 rounded-full bg-blue-600 flex items-center justify-center font-bold flex-shrink-0">
-                  {t.name.charAt(0).toUpperCase()}
-                </div>
-              )}
-              <div className="flex-1 min-w-0">
-                <p className="font-medium text-white">{t.name} <span className="text-slate-500 font-normal">· {t.town}</span></p>
-                <p className="text-sm text-slate-400 break-words">{t.comment}</p>
-                <p className={`text-xs mt-1 ${t.active ? 'text-emerald-400' : 'text-orange-400'}`}>{t.active ? 'Showing on site' : 'Hidden'}</p>
-              </div>
-              <div className="flex flex-col sm:flex-row gap-2">
-                <button onClick={() => startEdit(t)} className="text-xs bg-blue-600 hover:bg-blue-500 text-white px-3 py-1.5 rounded-lg transition">Edit</button>
-                <button onClick={() => toggleActive(t)} className="text-xs bg-slate-700 hover:bg-slate-600 text-white px-3 py-1.5 rounded-lg transition">{t.active ? 'Hide' : 'Show'}</button>
-                <button onClick={() => handleDelete(t.id)} className="text-xs bg-red-600 hover:bg-red-500 text-white px-3 py-1.5 rounded-lg transition">Delete</button>
-              </div>
-            </div>
-          )) : <div className="p-8 text-center text-slate-500">No testimonials yet.</div>}
+      <div className="max-w-4xl mx-auto">
+        <div className="flex items-center justify-between mb-3">
+          <h2 className="text-sm font-bold text-white">All Testimonials ({items.length})</h2>
+          <span className="text-[11px] text-slate-500">{showingCount} showing on site</span>
         </div>
+
+        {items.length > 0 ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {items.map((t) => (
+              <div
+                key={t.id}
+                className={`bg-slate-900 border rounded-xl p-3 flex flex-col gap-2 ${editing && editing.id === t.id ? 'border-blue-500/60' : 'border-slate-800'} ${t.active ? '' : 'opacity-60'}`}
+              >
+                <div className="flex items-center gap-3">
+                  {t.photo_url ? (
+                    <img src={t.photo_url} alt={t.name} className="w-10 h-10 rounded-full object-cover flex-shrink-0" />
+                  ) : (
+                    <div className="w-10 h-10 rounded-full bg-blue-600 flex items-center justify-center text-sm font-bold flex-shrink-0">
+                      {t.name.charAt(0).toUpperCase()}
+                    </div>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold text-white truncate">{t.name} <span className="text-slate-500 font-normal">· {t.town}</span></p>
+                    <p className={`text-[11px] flex items-center gap-1 ${t.active ? 'text-emerald-400' : 'text-orange-400'}`}>
+                      <span className={`inline-block w-1.5 h-1.5 rounded-full ${t.active ? 'bg-emerald-400' : 'bg-orange-400'}`}></span>
+                      {t.active ? 'Showing on site' : 'Hidden'}
+                    </p>
+                  </div>
+                </div>
+
+                <p className="text-xs text-slate-400 line-clamp-2 break-words">{t.comment}</p>
+
+                <div className="flex gap-1.5">
+                  <button onClick={() => startEdit(t)} className="flex-1 text-[11px] bg-blue-600 hover:bg-blue-500 text-white py-1.5 rounded-md transition">Edit</button>
+                  <button onClick={() => toggleActive(t)} className="flex-1 text-[11px] bg-slate-700 hover:bg-slate-600 text-white py-1.5 rounded-md transition">{t.active ? 'Hide' : 'Show'}</button>
+                  <button onClick={() => handleDelete(t.id)} className="flex-1 text-[11px] bg-red-600 hover:bg-red-500 text-white py-1.5 rounded-md transition">Delete</button>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="bg-slate-900 border border-slate-800 rounded-xl p-6 text-center text-sm text-slate-500">No testimonials yet.</div>
+        )}
       </div>
     </main>
   );

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase-server';
 import { getSupabaseAdmin } from '@/lib/supabase-admin';
 
-const NEEDED = 5;
+const NEEDED = 20;
 const COOLDOWN_MS = 30 * 24 * 60 * 60 * 1000;
 const ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789';
 
