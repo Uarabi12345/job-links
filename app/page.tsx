@@ -4,6 +4,7 @@ import HowItWorks from '@/components/HowItWorks';
 import Testimonials from '@/components/Testimonials';
 import ReferralBanner from '@/components/ReferralBanner';
 import OnlineBadge from '@/components/OnlineBadge';
+import ChristmasBanner from '@/components/ChristmasBanner';
 
 export default function Home() {
   return (
@@ -34,6 +35,8 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      <ChristmasBanner />
 
       <HowItWorks />
 
